@@ -1,5 +1,4 @@
-.env
-.env.*
+.env*
 !.env.example
 venv/
 .venv/
@@ -9,3 +8,4 @@ temp_uploads/
 .pytest_cache/
 .mypy_cache/
 .kilo/
+.vercel/
