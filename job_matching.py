@@ -94,6 +94,15 @@ SECTION_HEADINGS = {
     "achievements and extracurricular activities",
 }
 
+SECTION_BOUNDARY_PATTERN = re.compile(
+    r"\b(?:profile\s+summary|professional\s+summary|summary|"
+    r"work\s+experience|professional\s+experience|experience|education|"
+    r"projects|certifications|strengths|"
+    r"achievements\s+(?:&|and)\s+extra[-\s]?curricular\s+activities|"
+    r"achievements\s+(?:&|and)\s+extracurricular\s+activities)\b",
+    re.IGNORECASE,
+)
+
 SKILL_SUPPRESSIONS = {
     "documentation": {"defect documentation", "api documentation"},
     "reporting": {"bug reporting"},
@@ -132,37 +141,32 @@ def _clean_heading(line):
 
 
 def _skill_search_text(text):
-    lines = text.splitlines()
-    start = next(
-        (index for index, line in enumerate(lines)
-         if _clean_heading(line) in TECHNICAL_SKILLS_HEADINGS),
-        None,
-    )
+    # PDF extraction may put a heading and its contents on the same line, so
+    # find the heading in the full text instead of requiring an exact line.
+    heading = re.search(r"\btechnical\s+skills?\b", text, re.IGNORECASE)
+    if heading:
+        skills_text = text[heading.end():]
+    else:
+        # Fall back to a standalone generic Skills heading when available.
+        lines = text.splitlines(keepends=True)
+        offset = 0
+        skills_text = text
+        for line in lines:
+            if _clean_heading(line) in TECHNICAL_SKILLS_HEADINGS:
+                skills_text = text[offset + len(line):]
+                break
+            offset += len(line)
 
-    if start is None:
-        return "\n".join(
-            line for line in lines
-            if "currently strengthening" not in line.casefold()
-        )
+    section_end = SECTION_BOUNDARY_PATTERN.search(skills_text)
+    if section_end:
+        skills_text = skills_text[:section_end.start()]
 
-    skill_lines = []
-    skip_strengthening = False
-    for line in lines[start + 1:]:
-        heading = _clean_heading(line)
-        if heading in SECTION_HEADINGS:
-            break
-        if "currently strengthening" in line.casefold():
-            skip_strengthening = True
-            continue
-        if skip_strengthening:
-            # Resume collection often wraps the subsection across multiple lines.
-            if re.match(r"^\s*(?:[-•*]\s*)?[\w/& .-]{2,45}:\s*", line):
-                skip_strengthening = False
-            else:
-                continue
-        skill_lines.append(line)
+    # Do not report skills explicitly marked as future learning goals.
+    strengthening = re.search(r"\bcurrently\s+strengthening\b", skills_text, re.IGNORECASE)
+    if strengthening:
+        skills_text = skills_text[:strengthening.start()]
 
-    return "\n".join(skill_lines)
+    return skills_text
 
 
 @lru_cache(maxsize=4)
