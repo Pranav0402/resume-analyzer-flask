@@ -1,4 +1,11 @@
-__pycache__/
-*.pyc
-venv/
 .env
+.env.*
+!.env.example
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+temp_uploads/
+.pytest_cache/
+.mypy_cache/
+.kilo/

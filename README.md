@@ -7,7 +7,7 @@ An intelligent Resume Analyzer built with Flask that evaluates resumes using ATS
 Key Highlights
 
 * ATS-based resume scoring using keyword matching
-* Semantic analysis for better understanding of resume content
+* Job description matching with TF-IDF cosine similarity
 * Job role matching based on skills and domain
 * Actionable suggestions to improve resume quality
 * Fast and simple web interface using Flask
@@ -52,11 +52,11 @@ git clone https://github.com/Pranav0402/resume-analyzer-flask.git
 cd resume-analyzer-flask
 ```
 
-Create virtual environment
+Create a Python 3.12 virtual environment
 
 ```bash
-python -m venv venv
-venv\Scripts\activate
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
 ```
 
 Install dependencies
@@ -79,12 +79,20 @@ http://127.0.0.1:5000/
 
 ---
 
+Deploy to Vercel
+
+Import this GitHub repository as a Vercel project and keep the project root set to the directory containing `app.py`. Vercel detects the Flask app and installs dependencies from `requirements.txt`; no build command or environment variables are required.
+
+Resume uploads are limited to 4 MB to fit the Vercel Function request payload limit. Job description matching uses TF-IDF cosine similarity and does not download a transformer model at startup. Uploaded resumes are processed in memory and are not saved to disk.
+
+---
+
 How It Works
 
 1. User uploads a resume
 2. System extracts and processes text
 3. ATS score is calculated using keyword matching
-4. Resume is analyzed semantically
+4. Resume text is compared with the job description using TF-IDF similarity
 5. Relevant job roles are suggested
 6. Improvement tips are generated
 
@@ -92,22 +100,10 @@ How It Works
 
 Screenshots
 
-> Add your screenshots inside a `/screenshots` folder
-
-```
-screenshots/
-│── Home.png
-│── JP.png
-│── ATS Resume Checker.png
-│── ATS Compatibility Score.png
-```
-
-Example:
-
-```md
 ![Home](screenshots/Home.png)
-![Result](screenshots/JP.png)
-```
+![Job Prediction](screenshots/JP.png)
+![ATS Resume Checker](screenshots/ATS%20Resume%20Checker.png)
+![ATS Compatibility Score](screenshots/ATS%20Compatibility%20Score.png)
 
 ---
 

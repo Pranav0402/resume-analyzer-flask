@@ -1,9 +1,6 @@
-from sentence_transformers import SentenceTransformer, util
 import re
-
-# ================= MODEL =================
-MODEL_NAME = "all-mpnet-base-v2"
-model = SentenceTransformer(MODEL_NAME)
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 UNMATCHED_THRESHOLD = 0.35
 
@@ -142,11 +139,22 @@ def calculate_semantic_ats_score(resume_text, job_description):
     resume_chunks = split_chunks(resume)
     jd_chunks = split_chunks(jd)
 
-    resume_emb = model.encode(resume_chunks, convert_to_tensor=True)
-    jd_emb = model.encode(jd_chunks, convert_to_tensor=True)
+    if not jd_chunks:
+        return {
+            "score": 0.0,
+            "components": {"skills": 0.0, "experience": 0.0, "keywords": 0.0, "education": 0.0},
+            "matched_pairs": [],
+            "unmatched": [],
+            "suggestions": ["Provide a longer job description with role requirements."],
+        }
 
-    cosine_scores = util.cos_sim(jd_emb, resume_emb)
-    best_scores, best_indices = cosine_scores.max(dim=1)
+    vectorizer = TfidfVectorizer(ngram_range=(1, 2), strip_accents="unicode")
+    vectors = vectorizer.fit_transform(resume_chunks + jd_chunks)
+    resume_vectors = vectors[:len(resume_chunks)]
+    jd_vectors = vectors[len(resume_chunks):]
+    cosine_scores = cosine_similarity(jd_vectors, resume_vectors)
+    best_indices = cosine_scores.argmax(axis=1)
+    best_scores = cosine_scores.max(axis=1)
 
     matched_pairs = []
     strong_matches = 0

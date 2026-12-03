@@ -488,7 +488,8 @@
 
                         <!-- Job Prediction Form -->
                         <div class="tab-content active" id="job-prediction-tab">
-                            <form id="job-prediction-form" enctype="multipart/form-data">
+                            <form id="job-prediction-form" action="/analyze" method="post" enctype="multipart/form-data">
+                                <input type="hidden" name="analysis_type" value="job_prediction">
                                 <div class="form-group">
                                     <label for="resume-upload">Upload Your Resume</label>
                                     <div class="file-upload" id="resume-upload-area">
@@ -509,7 +510,8 @@
 
                         <!-- ATS Compatibility Form -->
                         <div class="tab-content" id="ats-tab">
-                            <form id="ats-form" enctype="multipart/form-data">
+                            <form id="ats-form" action="/analyze" method="post" enctype="multipart/form-data">
+                                <input type="hidden" name="analysis_type" value="ats_match">
                                 <div class="form-group">
                                     <label for="ats-resume-upload">Upload Your Resume</label>
                                     <div class="file-upload" id="ats-resume-upload-area">
@@ -535,7 +537,8 @@
 
                         <!-- ATS Resume Checker Form -->
                         <div class="tab-content" id="resume-ats-tab">
-                            <form id="resume-ats-form" enctype="multipart/form-data">
+                            <form id="resume-ats-form" action="/analyze" method="post" enctype="multipart/form-data">
+                                <input type="hidden" name="analysis_type" value="resume_ats">
                                 <div class="form-group">
                                     <label for="resume-ats-upload">Upload Your Resume</label>
                                     <div class="file-upload" id="resume-ats-upload-area">
@@ -557,7 +560,8 @@
 
                         <!-- Resume Summary Form -->
                         <div class="tab-content" id="summary-tab">
-                            <form id="summary-form" enctype="multipart/form-data">
+                            <form id="summary-form" action="/analyze" method="post" enctype="multipart/form-data">
+                                <input type="hidden" name="analysis_type" value="resume_summary">
                                 <div class="form-group">
                                     <label for="summary-resume-upload">Upload Your Resume</label>
                                     <div class="file-upload" id="summary-resume-upload-area">
@@ -769,11 +773,14 @@
                     body: formData
                 });
 
-                const data = await response.json();
-
-                if (response.ok) {
-                    window.location.href = data.redirect;
+                const contentType = response.headers.get('content-type') || '';
+                if (response.ok && contentType.includes('text/html')) {
+                    const html = await response.text();
+                    document.open();
+                    document.write(html);
+                    document.close();
                 } else {
+                    const data = await response.json();
                     alert(data.error || "Analysis failed");
                 }
             } catch (err) {

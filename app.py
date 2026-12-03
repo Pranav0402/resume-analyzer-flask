@@ -1,7 +1,7 @@
-from flask import Flask, request, render_template, jsonify, redirect, url_for
+from flask import Flask, request, render_template, jsonify
+from werkzeug.exceptions import RequestEntityTooLarge
 from PyPDF2 import PdfReader
 from docx import Document
-import uuid
 import os
 from dotenv import load_dotenv
 
@@ -13,7 +13,12 @@ from semantic_ats import calculate_semantic_ats_score
 from ats_resume_checker import analyze_resume_ats
 
 app = Flask(__name__)
-RESULT_STORE = {}
+app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def handle_large_upload(_error):
+    return jsonify({"error": "The uploaded file is too large. Maximum size is 4 MB."}), 413
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PROFESSION_CSV = os.path.join(BASE_DIR, "profession.csv")
@@ -50,17 +55,20 @@ def analyze():
     if not resume or resume.filename == "":
         return jsonify({"error": "Resume required"}), 400
 
-    resume_text = extract_text_from_file(resume)
+    if not resume.filename.lower().endswith((".pdf", ".docx")):
+        return jsonify({"error": "Upload a PDF or DOCX file"}), 400
+
+    try:
+        resume_text = extract_text_from_file(resume)
+    except Exception:
+        return jsonify({"error": "Could not read this file. Please upload a valid PDF or DOCX."}), 400
     if len(resume_text) < 50:
         return jsonify({"error": "Resume text too short"}), 400
-
-    rid = str(uuid.uuid4())
 
     # ---------------- JOB PREDICTION ----------------
     if analysis_type == "job_prediction":
         result = run_job_matching_analysis(resume_text, PROFESSION_CSV)
-        RESULT_STORE[rid] = {"type": "job", "data": result}
-        return jsonify({"redirect": url_for("results", rid=rid, view="job")})
+        return render_template("job_results.html", result=result, active_tab="job")
 
     # ---------------- ATS COMPATIBILITY ----------------
     if analysis_type == "ats_match":
@@ -68,74 +76,26 @@ def analyze():
             return jsonify({"error": "Job description required"}), 400
 
         result = calculate_semantic_ats_score(resume_text, jd.lower())
-        RESULT_STORE[rid] = {"type": "ats", "data": result}
-        return jsonify({"redirect": url_for("results", rid=rid, view="ats")})
+        return render_template("ats_score_results.html", result=result, show_pairs=True,
+                               show_missing=True, active_tab="ats")
 
     # ---------------- ATS RESUME CHECKER ----------------
     if analysis_type == "resume_ats":
         result = analyze_resume_ats(resume_text)
-        RESULT_STORE[rid] = {"type": "resume_ats", "data": result}
-        return jsonify({"redirect": url_for("results", rid=rid, view="resume_ats")})
+        return render_template("ats_resume_checker.html", result=result,
+                               active_tab="resume_ats")
 
     # ---------------- RESUME SUMMARY ----------------
     if analysis_type == "resume_summary":
         structure, formatting = generate_resume_summary(resume_text)
-        RESULT_STORE[rid] = {
-            "type": "summary",
-            "data": {"structure": structure, "formatting": formatting}
-        }
-        return jsonify({"redirect": url_for("results", rid=rid, view="summary")})
+        return render_template("resume_summary.html",
+                               result={"structure": structure, "formatting": formatting},
+                               active_tab="summary")
 
     return jsonify({"error": "Invalid analysis type"}), 400
 
 
 
-# ---------------- RESULTS (TABS) ----------------
-@app.route("/results")
-def results():
-    rid = request.args.get("rid")
-    view = request.args.get("view")
-
-    if rid not in RESULT_STORE:
-        return redirect(url_for("index"))
-
-    payload = RESULT_STORE[rid]
-    data = payload["data"]
-
-    if view == "job":
-        return render_template(
-            "job_results.html",
-            result=data,
-            active_tab="job"
-        )
-
-    if view == "ats":
-        return render_template(
-            "ats_score_results.html",
-            result=data,
-            show_pairs=True,
-            show_missing=True,
-            active_tab="ats"
-        )
-
-    if view == "resume_ats":
-        return render_template(
-            "ats_resume_checker.html",
-            result=data,
-            active_tab="resume_ats"
-        )
-
-    if view == "summary":
-        return render_template(
-            "resume_summary.html",
-            result=data,
-            active_tab="summary"
-        )
-
-    return redirect(url_for("index"))
-
-
-
 # ---------------- RUN ----------------
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()
