@@ -19,18 +19,83 @@ SKILL_ALIASES = {
     "aws": ("amazon web services",),
     "gcp": ("google cloud", "google cloud platform"),
     "ci/cd": ("ci cd", "continuous integration/continuous delivery"),
-    "c/c++": ("c++",),
     "c#": ("c sharp",),
     ".net": ("dotnet",),
     "scikit-learn": ("scikit learn", "sklearn"),
     "rest apis": ("rest api",),
     "excel": ("microsoft excel", "ms excel"),
+    "regression testing": ("regression retesting",),
+    "bug reporting": ("bug identification & reporting", "bug identification and reporting"),
+    "express.js": ("express",),
+    "gpt-4/4o": ("gpt-4o",),
+    "hugging face transformers": ("huggingface transformers",),
 }
 
 CANONICAL_SKILLS = {
     alias: canonical
     for canonical, aliases in SKILL_ALIASES.items()
     for alias in aliases
+}
+
+EXTRA_SKILLS = {
+    "c",
+    "software testing",
+    "manual testing",
+    "functional testing",
+    "ui testing",
+    "form validation",
+    "regression testing",
+    "bug reporting",
+    "defect documentation",
+    "test case design",
+    "test automation",
+    "api testing",
+    "jira",
+    "selenium",
+    "pytest",
+    "rest apis",
+    "git",
+    "generative ai",
+    "prompt engineering",
+    "agentic ai",
+    "gpt-4/4o",
+    "hugging face transformers",
+    "n8n",
+    "pyautogui",
+    "express.js",
+    "flask",
+    "mysql",
+}
+
+TECHNICAL_SKILLS_HEADINGS = {
+    "technical skills",
+    "technical skill",
+    "skills",
+    "skills & tools",
+    "skills and tools",
+    "technical expertise",
+    "technical proficiencies",
+}
+
+SECTION_HEADINGS = {
+    "profile summary",
+    "professional summary",
+    "summary",
+    "experience",
+    "work experience",
+    "professional experience",
+    "education",
+    "projects",
+    "certifications",
+    "strengths",
+    "achievements & extra-curricular activities",
+    "achievements and extra-curricular activities",
+    "achievements & extracurricular activities",
+    "achievements and extracurricular activities",
+}
+
+SKILL_SUPPRESSIONS = {
+    "documentation": {"defect documentation", "api documentation"},
 }
 
 
@@ -48,14 +113,54 @@ def _compile_skill_pattern(variant):
         r"[\s._/-]+" if piece.isspace() else re.escape(piece)
         for piece in pieces
     )
-    if variant.casefold() == "r":
-        # R is a one-character language name; uppercase avoids incidental prose hits.
-        return re.compile(r"(?<![A-Za-z0-9])R(?![A-Za-z0-9])")
+    if variant.casefold() in {"r", "c"}:
+        # C and R are one-character language names; uppercase avoids incidental prose hits.
+        return re.compile(r"(?<![A-Za-z0-9])" + re.escape(variant.upper()) + r"(?![A-Za-z0-9])")
     return re.compile(r"(?<!\w)" + phrase + r"(?!\w)", re.IGNORECASE)
 
 
 def _variants_for(skill):
     return (skill, *SKILL_ALIASES.get(skill, ()))
+
+
+def _clean_heading(line):
+    line = re.sub(r"[*_`#]", "", line).strip()
+    line = re.sub(r"^[\s•\-]+|[\s•\-]+$", "", line)
+    return re.sub(r"\s+", " ", line).rstrip(":").strip().casefold()
+
+
+def _skill_search_text(text):
+    lines = text.splitlines()
+    start = next(
+        (index for index, line in enumerate(lines)
+         if _clean_heading(line) in TECHNICAL_SKILLS_HEADINGS),
+        None,
+    )
+
+    if start is None:
+        return "\n".join(
+            line for line in lines
+            if "currently strengthening" not in line.casefold()
+        )
+
+    skill_lines = []
+    skip_strengthening = False
+    for line in lines[start + 1:]:
+        heading = _clean_heading(line)
+        if heading in SECTION_HEADINGS:
+            break
+        if "currently strengthening" in line.casefold():
+            skip_strengthening = True
+            continue
+        if skip_strengthening:
+            # Resume collection often wraps the subsection across multiple lines.
+            if re.match(r"^\s*(?:[-•*]\s*)?[\w/& .-]{2,45}:\s*", line):
+                skip_strengthening = False
+            else:
+                continue
+        skill_lines.append(line)
+
+    return "\n".join(skill_lines)
 
 
 @lru_cache(maxsize=4)
@@ -84,20 +189,31 @@ def _load_skill_catalog(csv_path):
                         for variant in _variants_for(skill)
                     )
 
+    for raw_skill in EXTRA_SKILLS:
+        skill = normalize(raw_skill)
+        skill_patterns.setdefault(
+            skill,
+            tuple(_compile_skill_pattern(variant) for variant in _variants_for(skill)),
+        )
+
     return dict(profession_skills), skill_patterns
 
 
 def _find_skills(text, skill_patterns):
-    return {
+    detected = {
         skill
         for skill, patterns in skill_patterns.items()
         if any(pattern.search(text) for pattern in patterns)
     }
+    for general_skill, specific_skills in SKILL_SUPPRESSIONS.items():
+        if general_skill in detected and detected & specific_skills:
+            detected.remove(general_skill)
+    return detected
 
 
 def run_job_matching_analysis(resume_text, csv_path):
     profession_skills, skill_patterns = _load_skill_catalog(csv_path)
-    detected_skills = _find_skills(resume_text, skill_patterns)
+    detected_skills = _find_skills(_skill_search_text(resume_text), skill_patterns)
     results = []
 
     for profession, skills in profession_skills.items():
