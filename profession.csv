@@ -39,20 +39,19 @@ Database Administrator (DBA),"SQL, Database Management Systems (DBMS), Backup & 
 Embedded Systems Engineer,"C/C++, Microcontrollers, RTOS, PCB Design, Firmware Development, Debugging Tools, Sensors"
 Frontend Developer,"HTML, CSS, JavaScript, React, Angular, Vue.js, Responsive Design, UI/UX Principles"
 Game Developer,"C++, C#, Unity, Unreal Engine, Game Physics, Graphics Programming, Level Design, Scripting"
-Geospatial Analyst,"GIS Software (ArcGIS, QGIS), Spatial Analysis, Remote Sensing, GPS, Cartography, Python"
+Geospatial Analyst,"ArcGIS, QGIS, Spatial Analysis, Remote Sensing, GPS, Cartography, Python"
 Hardware Engineer,"Circuit Design, PCB Layout, Analog/Digital Electronics, Verilog/VHDL, Oscilloscopes, Prototyping"
 Machine Learning Engineer,"Python, Scikit-learn, TensorFlow, PyTorch, Model Deployment, MLOps, Algorithm Optimization"
 Network Engineer,"Cisco, Juniper, Routing & Switching, Firewalls, VPN, Network Protocols (TCP/IP), Troubleshooting"
 Penetration Tester,"Ethical Hacking, OWASP Top 10, Kali Linux, Vulnerability Assessment, Exploit Development, Report Writing"
 Robotics Engineer,"ROS, C++, Python, Kinematics, Control Systems, Sensors, Actuators, Machine Vision"
-SAP Consultant,"SAP Modules (FI/CO, SD, MM, HR), ABAP, Customization, Implementation, System Integration"
+SAP Consultant,"SAP FI/CO, SAP SD, SAP MM, SAP HR, ABAP, Customization, Implementation, System Integration"
 Site Reliability Engineer (SRE),"Linux, Cloud Platforms, Monitoring & Alerting, Automation (Scripting), Incident Response, Distributed Systems"
-Systems Administrator,"Linux/Windows Server, Virtualization (VMware, Hyper-V), Scripting (Bash, PowerShell), Networking, Troubleshooting"
+Systems Administrator,"Linux/Windows Server, VMware, Hyper-V, Bash, PowerShell, Networking, Troubleshooting"
 Test Automation Engineer,"Selenium, Playwright, Cypress, Java, Python, TestNG, JUnit, CI/CD Integration, Performance Testing"
 VLSI Design Engineer,"Verilog/VHDL, ASIC/FPGA Design, Digital Logic, Synthesis, Simulation, Physical Design, STA (Static Timing Analysis)"
 Xamarin Developer,"C#, .NET, Xamarin.Forms, Mobile App Development, UI/UX for Mobile, API Integration"
 
-Profession,Skills
 Biotechnologist,"Bioprocessing, Cell Culture, DNA Sequencing, Gene Editing, Lab Techniques, Molecular Biology, PCR"
 Chemist,"Analytical Techniques, Chemical Synthesis, Lab Safety, Material Science, Organic Chemistry, Spectroscopy"
 Civil Service Officer,"Administrative Law, Policy Implementation, Public Administration, Report Writing, Strategic Planning"
@@ -88,7 +87,6 @@ Translator,"Fluency in Multiple Languages, Cultural Nuance, Localization, Termin
 Urban Planner,"Urban Design, Zoning Laws, Public Policy, GIS Mapping, Community Engagement, Environmental Planning"
 Veterinarian,"Animal Anatomy & Physiology, Diagnosis, Surgery, Anesthesia, Client Education, Pharmacology"
 
-Profession,Skills
 Aeronautical Engineer,"Aerodynamics, Aircraft Design, Propulsion Systems, Flight Mechanics, CAD/CAM, Material Science"
 Acoustical Engineer,"Sound Design, Noise Control, Signal Processing, Room Acoustics, Audio Measurement, DSP"
 Augmented Reality (AR) Developer,"Unity, C#, ARKit, ARCore, 3D Graphics, Computer Vision, UX Design for AR"
@@ -124,7 +122,7 @@ Structural Engineer,"Structural Analysis, Concrete Design, Steel Design, Seismic
 Telecommunications Engineer,"Network Protocols, VoIP, Wireless Communication, Fiber Optics, Satellite Communication, Network Planning"
 Thermal Engineer,"Heat Transfer, Thermodynamics, Fluid Dynamics, Thermal Management, CFD Simulation, HVAC Systems"
 UI Automation Engineer,"Selenium, Playwright, Cypress, TestComplete, UI Testing Frameworks, JavaScript, Python"
-Virtual Reality (VR) Developer,"Unity, C#, Unreal Engine, VR Headsets (Oculus, Vive), 3D Modeling, Haptic Feedback, Spatial Audio"
+Virtual Reality (VR) Developer,"Unity, C#, Unreal Engine, Oculus VR, Vive, 3D Modeling, Haptic Feedback, Spatial Audio"
 Wireless Engineer,"RF Propagation, Cellular Networks (5G/LTE), Wi-Fi, MIMO, Antenna Theory, Network Optimization"
 
 Biomedical Equipment Technician,"Medical Device Repair, Calibration, Troubleshooting, Electronics, Anatomy & Physiology, Safety Regulations"
