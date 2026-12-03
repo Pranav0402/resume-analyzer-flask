@@ -96,6 +96,8 @@ SECTION_HEADINGS = {
 
 SKILL_SUPPRESSIONS = {
     "documentation": {"defect documentation", "api documentation"},
+    "reporting": {"bug reporting"},
+    "validation": {"form validation"},
 }
 
 
