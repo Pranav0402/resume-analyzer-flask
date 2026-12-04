@@ -103,6 +103,12 @@ SECTION_BOUNDARY_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+SKILL_CATEGORY_PATTERN = re.compile(
+    r"(?i)(software\s+testing|programming|"
+    r"databases\s*&\s*visualization|ai\s*&\s*data|"
+    r"web\s*&\s*automation|currently\s+strengthening)\s*:"
+)
+
 SKILL_SUPPRESSIONS = {
     "documentation": {"defect documentation", "api documentation"},
     "reporting": {"bug reporting"},
@@ -141,6 +147,21 @@ def _clean_heading(line):
 
 
 def _skill_search_text(text):
+    # Some PDF layouts extract the Technical Skills title separately from its
+    # category lists. Collect those labeled lists directly when they exist.
+    categories = list(SKILL_CATEGORY_PATTERN.finditer(text))
+    if categories:
+        sections = []
+        for index, category in enumerate(categories):
+            category_name = category.group(1).casefold()
+            if category_name == "currently strengthening":
+                continue
+            end = categories[index + 1].start() if index + 1 < len(categories) else len(text)
+            if category_name == "software testing":
+                sections.append(category.group(1))
+            sections.append(text[category.end():end])
+        return "\n".join(sections)
+
     # PDF extraction may put a heading and its contents on the same line, so
     # find the heading in the full text instead of requiring an exact line.
     heading = re.search(r"\btechnical\s+skills?\b", text, re.IGNORECASE)
