@@ -69,6 +69,10 @@ SKILL_ALIASES = {
     "bug reporting": ("bug identification & reporting", "bug identification and reporting"),
     "gpt-4/4o": ("gpt-4o", "gpt-4"),
     "hugging face transformers": ("hugging face", "huggingface transformers"),
+    "web application testing": (
+        "testing of web applications", "testing web applications",
+        "web applications testing", "web app testing",
+    ),
     "openai whisper": ("whisper",),
     "opencv": ("open cv",),
     "mediapipe": ("media pipe",),
