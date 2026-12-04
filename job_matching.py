@@ -27,8 +27,15 @@ SKILL_ALIASES = {
     "regression testing": ("regression retesting",),
     "bug reporting": ("bug identification & reporting", "bug identification and reporting"),
     "express.js": ("express",),
-    "gpt-4/4o": ("gpt-4o",),
+    "gpt-4/4o": ("gpt-4o", "gpt-4"),
     "hugging face transformers": ("huggingface transformers",),
+    "openai whisper": ("whisper",),
+    "opencv": ("open cv",),
+    "mediapipe": ("media pipe",),
+    "yolov8": ("yolo v8", "yolo-v8"),
+    "ocr": ("optical character recognition",),
+    "pymupdf": ("py mu pdf", "fitz"),
+    "python-docx": ("python docx",),
 }
 
 CANONICAL_SKILLS = {
@@ -65,6 +72,17 @@ EXTRA_SKILLS = {
     "express.js",
     "flask",
     "mysql",
+    "opencv",
+    "mediapipe",
+    "openai whisper",
+    "spacy",
+    "yolov8",
+    "ocr",
+    "pymupdf",
+    "python-docx",
+    "tkinter",
+    "speech recognition",
+    "gesture recognition",
 }
 
 TECHNICAL_SKILLS_HEADINGS = {
@@ -133,7 +151,8 @@ def _compile_skill_pattern(variant):
     )
     if variant.casefold() in {"r", "c"}:
         # C and R are one-character language names; uppercase avoids incidental prose hits.
-        return re.compile(r"(?<![A-Za-z0-9])" + re.escape(variant.upper()) + r"(?![A-Za-z0-9])")
+        suffix = r"(?![A-Za-z0-9+#])" if variant.casefold() == "c" else r"(?![A-Za-z0-9])"
+        return re.compile(r"(?<![A-Za-z0-9])" + re.escape(variant.upper()) + suffix)
     return re.compile(r"(?<!\w)" + phrase + r"(?!\w)", re.IGNORECASE)
 
 
@@ -148,47 +167,14 @@ def _clean_heading(line):
 
 
 def _skill_search_text(text):
-    # Some PDF layouts extract the Technical Skills title separately from its
-    # category lists. Collect those labeled lists directly when they exist.
-    categories = list(SKILL_CATEGORY_PATTERN.finditer(text))
-    if categories:
-        sections = []
-        for index, category in enumerate(categories):
-            category_name = category.group(1).casefold()
-            if category_name == "currently strengthening":
-                continue
-            end = categories[index + 1].start() if index + 1 < len(categories) else len(text)
-            if category_name == "software testing":
-                sections.append(category.group(1))
-            sections.append(text[category.end():end])
-        return "\n".join(sections)
-
-    # PDF extraction may put a heading and its contents on the same line, so
-    # find the heading in the full text instead of requiring an exact line.
-    heading = re.search(r"\btechnical\s+skills?\b", text, re.IGNORECASE)
-    if heading:
-        skills_text = text[heading.end():]
-    else:
-        # Fall back to a standalone generic Skills heading when available.
-        lines = text.splitlines(keepends=True)
-        offset = 0
-        skills_text = text
-        for line in lines:
-            if _clean_heading(line) in TECHNICAL_SKILLS_HEADINGS:
-                skills_text = text[offset + len(line):]
-                break
-            offset += len(line)
-
-    section_end = SECTION_BOUNDARY_PATTERN.search(skills_text)
-    if section_end:
-        skills_text = skills_text[:section_end.start()]
-
-    # Do not report skills explicitly marked as future learning goals.
-    strengthening = re.search(r"\bcurrently\s+strengthening\b", skills_text, re.IGNORECASE)
-    if strengthening:
-        skills_text = skills_text[:strengthening.start()]
-
-    return skills_text
+    # Skills may be listed in project stacks, experience, certificates, or a
+    # summary, so scan the complete resume instead of requiring a Skills heading.
+    # Exclude the resume's explicitly aspirational learning list.
+    return re.sub(
+        r"(?i)currently\s+strengthening\s*[:|\u2014|\u2013-].*?(?=\r?\n|$)",
+        " ",
+        text,
+    )
 
 
 @lru_cache(maxsize=4)
