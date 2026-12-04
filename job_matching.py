@@ -40,10 +40,7 @@ SKILL_ALIASES = {
     ),
     "infrastructure as code": ("iac",),
     "quality assurance": ("qa",),
-    "manual testing": (
-        "functional testing", "ui testing", "regression testing",
-        "regression retesting",
-    ),
+    "regression testing": ("regression retesting",),
     "automation testing": ("test automation",),
     "jira": (),
     "rest apis": ("rest api", "restful api"),
