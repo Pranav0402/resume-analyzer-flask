@@ -9,24 +9,67 @@ MIN_MATCH_PERCENT = 30.0
 # Clear, widely used equivalents. Keep these explicit so a short alias does not
 # accidentally match an unrelated word in a resume.
 SKILL_ALIASES = {
-    "javascript": ("js",),
+    "c++": ("cpp",),
+    "c#": ("csharp", "c sharp"),
+    "javascript": ("js", "es6"),
+    "typescript": ("ts",),
     "react": ("react.js", "reactjs"),
-    "node.js": ("nodejs",),
+    "node.js": ("nodejs", "node"),
+    "express.js": ("expressjs", "express"),
+    "next.js": ("nextjs",),
+    "vue.js": ("vuejs",),
+    "angular": ("angularjs",),
+    "go": ("golang",),
     "machine learning": ("ml",),
+    "deep learning": ("dl",),
     "artificial intelligence": ("ai",),
     "natural language processing": ("nlp",),
-    "power bi": ("powerbi",),
+    "computer vision": ("cv",),
+    "generative ai": ("genai", "gen ai"),
+    "large language models": ("llm", "llms"),
+    "power bi": ("powerbi", "microsoft power bi"),
+    "excel": ("ms excel", "microsoft excel"),
+    "kubernetes": ("k8s",),
     "aws": ("amazon web services",),
     "gcp": ("google cloud", "google cloud platform"),
-    "ci/cd": ("ci cd", "continuous integration/continuous delivery"),
-    "c#": ("c sharp",),
+    "azure": ("microsoft azure",),
+    "ci/cd": (
+        "cicd", "ci cd", "continuous integration",
+        "continuous deployment", "continuous delivery",
+        "continuous integration/continuous delivery",
+    ),
+    "infrastructure as code": ("iac",),
+    "quality assurance": ("qa",),
+    "manual testing": (
+        "functional testing", "ui testing", "regression testing",
+        "regression retesting",
+    ),
+    "automation testing": ("test automation",),
+    "jira": (),
+    "rest apis": ("rest api", "restful api"),
+    "tally": ("tally erp 9", "tally prime"),
+    "customer relationship management": ("crm",),
+    "search engine optimization": ("seo",),
+    "pay-per-click": ("ppc", "pay per click"),
+    "electronic health records": (
+        "ehr", "emr", "electronic medical records",
+        "electronic medical records (emr)",
+    ),
+    "mergers & acquisitions": ("m&a", "mergers and acquisitions"),
+    "generally accepted accounting principles": ("gaap",),
+    "enterprise resource planning": ("erp",),
+    "database management systems": (
+        "database management system", "dbms",
+    ),
+    "user interface": ("ui",),
+    "user experience": ("ux",),
+    "extract, transform, load": ("extract transform load", "etl"),
+    "transmission control protocol/internet protocol": ("tcp/ip",),
+    "google ads": ("google adwords", "adwords"),
+    "search engine marketing": ("sem",),
     ".net": ("dotnet",),
     "scikit-learn": ("scikit learn", "sklearn"),
-    "rest apis": ("rest api",),
-    "excel": ("microsoft excel", "ms excel"),
-    "regression testing": ("regression retesting",),
     "bug reporting": ("bug identification & reporting", "bug identification and reporting"),
-    "express.js": ("express",),
     "gpt-4/4o": ("gpt-4o", "gpt-4"),
     "hugging face transformers": ("huggingface transformers",),
     "openai whisper": ("whisper",),
@@ -39,7 +82,7 @@ SKILL_ALIASES = {
 }
 
 CANONICAL_SKILLS = {
-    alias: canonical
+    alias.casefold(): canonical
     for canonical, aliases in SKILL_ALIASES.items()
     for alias in aliases
 }
@@ -149,7 +192,7 @@ def _compile_skill_pattern(variant):
         r"[\s._/-]+" if piece.isspace() else re.escape(piece)
         for piece in pieces
     )
-    if variant.casefold() in {"r", "c"}:
+    if variant.casefold() in {"r", "c", "go", "cv"}:
         # C and R are one-character language names; uppercase avoids incidental prose hits.
         suffix = r"(?![A-Za-z0-9+#])" if variant.casefold() == "c" else r"(?![A-Za-z0-9])"
         return re.compile(r"(?<![A-Za-z0-9])" + re.escape(variant.upper()) + suffix)
