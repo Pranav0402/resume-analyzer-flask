@@ -106,7 +106,8 @@ SECTION_BOUNDARY_PATTERN = re.compile(
 SKILL_CATEGORY_PATTERN = re.compile(
     r"(?i)(software\s+testing|programming|"
     r"databases\s*&\s*visualization|ai\s*&\s*data|"
-    r"web\s*&\s*automation|currently\s+strengthening)\s*:"
+    r"web\s*&\s*automation|currently\s+strengthening)"
+    r"[ \t]*(?::|\||—|–|-(?=\s)|(?=\r?\n))[ \t]*"
 )
 
 SKILL_SUPPRESSIONS = {

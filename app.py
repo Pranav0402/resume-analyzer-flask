@@ -1,7 +1,11 @@
 from flask import Flask, request, render_template, jsonify
 from werkzeug.exceptions import RequestEntityTooLarge
-from PyPDF2 import PdfReader
 from docx import Document
+from docx.oxml.table import CT_Tbl
+from docx.oxml.text.paragraph import CT_P
+from docx.table import Table
+from docx.text.paragraph import Paragraph
+import pymupdf
 import os
 from dotenv import load_dotenv
 
@@ -29,12 +33,36 @@ def extract_text_from_file(file):
     name = file.filename.lower()
 
     if name.endswith(".pdf"):
-        reader = PdfReader(file)
-        return " ".join(p.extract_text() or "" for p in reader.pages)
+        with pymupdf.open(stream=file.read(), filetype="pdf") as pdf:
+            return "\n".join(page.get_text("text", sort=True) for page in pdf)
 
     if name.endswith(".docx"):
         doc = Document(file)
-        return "\n".join(p.text for p in doc.paragraphs if p.text.strip())
+        paragraphs = []
+        for element in doc.element.body.iterchildren():
+            if isinstance(element, CT_P):
+                paragraph = Paragraph(element, doc).text.strip()
+                if paragraph:
+                    paragraphs.append(paragraph)
+            elif isinstance(element, CT_Tbl):
+                table = Table(element, doc)
+                for row in table.rows:
+                    cells = []
+                    seen_cells = set()
+                    for cell in row.cells:
+                        if id(cell._tc) in seen_cells:
+                            continue
+                        seen_cells.add(id(cell._tc))
+                        cell_text = " ".join(
+                            paragraph.text.strip()
+                            for paragraph in cell.paragraphs
+                            if paragraph.text.strip()
+                        )
+                        if cell_text:
+                            cells.append(cell_text)
+                    if cells:
+                        paragraphs.append(" | ".join(cells))
+        return "\n".join(paragraphs)
 
     raise ValueError("Unsupported file format")
 
