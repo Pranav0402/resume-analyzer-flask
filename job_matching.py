@@ -63,7 +63,7 @@ SKILL_ALIASES = {
     ),
     "user interface": ("ui",),
     "user experience": ("ux",),
-    "extract, transform, load": ("extract transform load", "etl"),
+    "etl": ("extract, transform, load", "extract transform load"),
     "transmission control protocol/internet protocol": ("tcp/ip",),
     "google ads": ("google adwords", "adwords"),
     "search engine marketing": ("sem",),
@@ -71,7 +71,7 @@ SKILL_ALIASES = {
     "scikit-learn": ("scikit learn", "sklearn"),
     "bug reporting": ("bug identification & reporting", "bug identification and reporting"),
     "gpt-4/4o": ("gpt-4o", "gpt-4"),
-    "hugging face transformers": ("huggingface transformers",),
+    "hugging face transformers": ("hugging face", "huggingface transformers"),
     "openai whisper": ("whisper",),
     "opencv": ("open cv",),
     "mediapipe": ("media pipe",),
@@ -171,10 +171,30 @@ SKILL_CATEGORY_PATTERN = re.compile(
     r"[ \t]*(?::|\||—|–|-(?=\s)|(?=\r?\n))[ \t]*"
 )
 
+SKILL_SECTION_PATTERN = re.compile(
+    r"(?i)\b(?:technical\s+skills?|skills(?:\s+(?:&|and)\s+(?:tools|technologies))?|"
+    r"core\s+(?:skills|competencies)|key\s+skills|areas\s+of\s+expertise|"
+    r"technical\s+(?:expertise|proficiencies)|tools\s*(?:&|and)\s*technologies|"
+    r"tech\s+stack)\b"
+)
+
+SKILL_REGION_END_PATTERN = re.compile(
+    r"(?i)\b(?:year|degree|institute|cgpa|percentage|"
+    r"profile\s+summary|professional\s+summary|summary|experience|"
+    r"work\s+experience|education|projects|certifications|strengths|"
+    r"achievements\s+(?:&|and)\s+extra[-\s]?curricular\s+activities)\b"
+)
+
+CONTEXTUAL_SKILLS = {
+    "ats", "database", "databases", "github", "linkedin",
+    "navigation", "quality assurance", "scheduling", "workflows",
+}
+
 SKILL_SUPPRESSIONS = {
     "documentation": {"defect documentation", "api documentation"},
     "reporting": {"bug reporting"},
     "validation": {"form validation"},
+    "transformers": {"hugging face transformers"},
 }
 
 
@@ -210,14 +230,61 @@ def _clean_heading(line):
 
 
 def _skill_search_text(text):
-    # Skills may be listed in project stacks, experience, certificates, or a
-    # summary, so scan the complete resume instead of requiring a Skills heading.
-    # Exclude the resume's explicitly aspirational learning list.
-    return re.sub(
-        r"(?i)currently\s+strengthening\s*[:|\u2014|\u2013-].*?(?=\r?\n|$)",
+    text = _prepare_resume_text(text)
+    # Category names are labels, not skills (for example, "Databases & Visualization").
+    return SKILL_CATEGORY_PATTERN.sub(
+        lambda match: " software testing "
+        if match.group(1).casefold() == "software testing"
+        else " ",
+        text,
+    )
+
+
+def _prepare_resume_text(text):
+    # Drop contact details before the first recognizable resume section.
+    section_starts = [m.start() for m in SECTION_BOUNDARY_PATTERN.finditer(text)]
+    section_starts.extend(m.start() for m in SKILL_SECTION_PATTERN.finditer(text))
+    if section_starts and min(section_starts) < 1000:
+        text = text[min(section_starts):]
+
+    # Exclude skills the candidate explicitly labels as learning goals. Stop at
+    # the next section heading so later projects and experience remain searchable.
+    text = re.sub(
+        r"(?is)\bcurrently\s+strengthening\b.*?(?=\b(?:year|degree|institute|cgpa|"
+        r"experience|projects|education|certifications|profile\s+summary|achievements)\b|$)",
         " ",
         text,
     )
+    # A job objective is not evidence that the candidate already has that skill.
+    return re.sub(
+        r"(?i)\bseeking\b[^.!?\r\n]{0,240}(?:[.!?]|(?=\r?\n|$))",
+        " ",
+        text,
+    )
+
+
+def _explicit_skill_text(text):
+    text = _prepare_resume_text(text)
+    categories = list(SKILL_CATEGORY_PATTERN.finditer(text))
+    if categories:
+        regions = []
+        for index, category in enumerate(categories):
+            if category.group(1).casefold() == "currently strengthening":
+                continue
+            end = categories[index + 1].start() if index + 1 < len(categories) else len(text)
+            section_end = SKILL_REGION_END_PATTERN.search(text, category.end(), end)
+            if section_end:
+                end = section_end.start()
+            regions.append(text[category.end():end])
+        return "\n".join(regions)
+
+    headings = list(SKILL_SECTION_PATTERN.finditer(text))
+    regions = []
+    for heading in headings:
+        boundary = SECTION_BOUNDARY_PATTERN.search(text, heading.end())
+        end = boundary.start() if boundary else len(text)
+        regions.append(text[heading.end():end])
+    return "\n".join(regions)
 
 
 @lru_cache(maxsize=4)
@@ -256,12 +323,18 @@ def _load_skill_catalog(csv_path):
     return dict(profession_skills), skill_patterns
 
 
-def _find_skills(text, skill_patterns):
-    detected = {
+def _matching_catalog_skills(text, skill_patterns):
+    return {
         skill
         for skill, patterns in skill_patterns.items()
         if any(pattern.search(text) for pattern in patterns)
     }
+
+
+def _find_skills(text, skill_patterns, explicit_text=""):
+    detected = _matching_catalog_skills(text, skill_patterns)
+    explicit = _matching_catalog_skills(explicit_text, skill_patterns)
+    detected -= CONTEXTUAL_SKILLS - explicit
     for general_skill, specific_skills in SKILL_SUPPRESSIONS.items():
         if general_skill in detected and detected & specific_skills:
             detected.remove(general_skill)
@@ -270,7 +343,11 @@ def _find_skills(text, skill_patterns):
 
 def run_job_matching_analysis(resume_text, csv_path):
     profession_skills, skill_patterns = _load_skill_catalog(csv_path)
-    detected_skills = _find_skills(_skill_search_text(resume_text), skill_patterns)
+    detected_skills = _find_skills(
+        _skill_search_text(resume_text),
+        skill_patterns,
+        _explicit_skill_text(resume_text),
+    )
     results = []
 
     for profession, skills in profession_skills.items():
