@@ -1,48 +1,43 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="en">
 <head>
-    <title>ATS Resume Checker</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATS Readability Check</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 </head>
-
-<body class="bg-gray-100 p-6">
-
-    <div class="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow">
-
-        <h1 class="text-3xl font-bold text-indigo-700 mb-4">
-            🧾 ATS Resume Checker
-        </h1>
-
-        <p class="text-xl mb-4">
-            Resume ATS Health Score:
-            <strong class="text-green-600">{{ result.score }}%</strong>
-        </p>
-
-        <div class="w-full bg-gray-300 h-3 rounded mb-6">
+<body class="bg-gray-100 min-h-screen p-6">
+    <main class="max-w-4xl mx-auto bg-white p-8 rounded-xl shadow">
+        <h1 class="text-3xl font-bold text-indigo-700 mb-3">ATS Readability Check</h1>
+        <p class="text-xl mb-4">Basic text-structure score: <strong class="text-green-700">{{ result.score }}%</strong></p>
+        <div class="w-full bg-gray-300 h-3 rounded mb-6" role="progressbar" aria-valuenow="{{ result.score }}" aria-valuemin="0" aria-valuemax="100">
             <div class="h-3 bg-indigo-600 rounded" style="width: {{ result.score }}%;"></div>
         </div>
 
-        <h2 class="text-xl font-bold text-red-600 mb-2">⚠ Issues Found</h2>
-        <ul class="list-disc pl-6 mb-4">
-            {% for issue in result.issues %}
-            <li>{{ issue }}</li>
+        <section class="mb-6">
+            <h2 class="text-xl font-bold text-red-700 mb-2">Checks to review</h2>
+            {% if result.issues %}
+            <ul class="list-disc pl-6 space-y-1">
+                {% for issue in result.issues %}<li>{{ issue }}</li>{% endfor %}
+            </ul>
             {% else %}
-            <li>No major ATS issues detected</li>
-            {% endfor %}
-        </ul>
+            <p>No issues were found by these basic text checks.</p>
+            {% endif %}
+        </section>
 
-        <h2 class="text-xl font-bold text-green-600 mb-2">✅ Improvement Suggestions</h2>
-        <ul class="list-disc pl-6">
-            {% for tip in result.suggestions %}
-            <li>{{ tip }}</li>
-            {% else %}
-            <li>Your resume is ATS-friendly</li>
-            {% endfor %}
-        </ul>
+        {% if result.suggestions %}
+        <section class="mb-6">
+            <h2 class="text-xl font-bold text-indigo-700 mb-2">Suggested actions</h2>
+            <ul class="list-disc pl-6 space-y-1">
+                {% for suggestion in result.suggestions %}<li>{{ suggestion }}</li>{% endfor %}
+            </ul>
+        </section>
+        {% endif %}
 
-    </div>
-
+        <p class="text-sm text-gray-600 bg-gray-50 border rounded p-4">{{ result.scope_note }} The checker reads extracted text; it cannot verify visual layout, columns, font choices, or how a specific employer's ATS will rank your resume.</p>
+        <div class="text-center mt-8">
+            <a href="/" class="px-5 py-3 bg-indigo-600 text-white rounded hover:bg-indigo-700">Analyze another resume</a>
+        </div>
+    </main>
 </body>
-
 </html>

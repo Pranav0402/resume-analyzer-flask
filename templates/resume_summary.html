@@ -23,7 +23,7 @@
           {% endfor %}
         </ul>
       {% else %}
-        <p>No structure issues found.</p>
+        <p>No structural issues were detected in the extracted text.</p>
       {% endif %}
     </div>
 
@@ -36,10 +36,14 @@
           {% endfor %}
         </ul>
       {% else %}
-        <p>No formatting issues found.</p>
+        <p>No text-based formatting issues were detected.</p>
       {% endif %}
     </div>
   </div>
+
+  <p class="text-sm text-gray-600 mt-6 bg-gray-50 border rounded p-4">
+    This analysis uses extracted text. It cannot reliably assess visual layout, font sizes, columns, or exact spacing; review those in the original document.
+  </p>
 
   <div class="text-center mt-8">
     <a href="/" class="px-6 py-3 bg-blue-600 text-white rounded hover:bg-blue-700">

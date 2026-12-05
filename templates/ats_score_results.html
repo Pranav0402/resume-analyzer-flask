@@ -1,127 +1,74 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ATS Score Results</title>
+    <title>ATS Compatibility Estimate</title>
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
 </head>
-
 <body class="bg-gray-100 text-gray-900 min-h-screen p-6">
+    <main class="max-w-4xl mx-auto bg-white shadow-xl rounded-xl p-8">
+        <h1 class="text-3xl font-extrabold text-center text-indigo-700 mb-6">ATS Compatibility Estimate</h1>
 
-    <div class="max-w-4xl mx-auto bg-white shadow-xl rounded-xl p-8">
-
-        <!-- HEADER -->
-        <h1 class="text-4xl font-extrabold text-center text-indigo-700 mb-6">
-            ✅ ATS Compatibility Score
-        </h1>
-
-        <!-- SCORE -->
-        <div class="text-center mb-8">
-            <p class="text-2xl font-semibold">
-                Score:
-                <span class="text-green-600">{{ result.score }}%</span>
-            </p>
-
-            <div class="w-full bg-gray-300 h-4 rounded-full mt-4 overflow-hidden">
-                <div class="h-4 transition-all duration-500
-        {% if result.score >= 80 %}
-          bg-green-500
-        {% elif result.score >= 50 %}
-          bg-yellow-400
-        {% else %}
-          bg-red-500
-        {% endif %}" style="width: {{ result.score }}%;">
-                </div>
+        <section class="text-center mb-8" aria-label="Estimated compatibility score">
+            <p class="text-2xl font-semibold">Estimated score: <span class="text-green-600">{{ result.score }}%</span></p>
+            <div class="w-full bg-gray-300 h-4 rounded-full mt-4 overflow-hidden" role="progressbar" aria-valuenow="{{ result.score }}" aria-valuemin="0" aria-valuemax="100">
+                <div class="h-4 bg-indigo-600 transition-all duration-500" style="width: {{ result.score }}%;"></div>
             </div>
-
-            <p class="text-sm mt-3 text-gray-600">
-                {% if result.score >= 80 %} 🚀 Excellent match! {% elif result.score >= 50 %} ⚠️ Decent match, can be improved. {% else %} ❌ Low match – improve your resume. {% endif %}
+            <p class="text-sm mt-3 text-gray-700">
+                {% if result.score >= 80 %}Strong evidence overlap{% elif result.score >= 50 %}Some relevant evidence; review the missing skills{% else %}Limited recognized overlap{% endif %}
             </p>
-        </div>
+            <p class="text-xs mt-2 text-gray-500">{{ result.score_note }}</p>
+        </section>
 
-        <!-- COMPONENT BREAKDOWN -->
         {% if result.components %}
-        <div class="grid grid-cols-2 gap-4 mb-8 text-sm">
-            <div>Skills Match: <strong>{{ result.components.skills }}%</strong></div>
-            <div>Experience Match: <strong>{{ result.components.experience }}%</strong></div>
-            <div>Keyword Match: <strong>{{ result.components.keywords }}%</strong></div>
-            <div>Education Match: <strong>{{ result.components.education }}%</strong></div>
-        </div>
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8 text-sm" aria-label="Score components">
+            <div class="bg-gray-50 rounded p-3">Required skill coverage: <strong>{{ result.components.skills }}%</strong></div>
+            <div class="bg-gray-50 rounded p-3">Work/project skill evidence: <strong>{{ result.components.experience }}%</strong></div>
+            <div class="bg-gray-50 rounded p-3">Education requirement: <strong>{% if result.components.education is none %}Not specified{% else %}{{ result.components.education }}%{% endif %}</strong></div>
+        </section>
         {% endif %}
 
-        <!-- MATCHED PAIRS -->
-        <h2 class="text-2xl font-bold text-green-700 mb-4">
-            ✅ Matched JD–Resume Pairs
-        </h2>
-
-        {% if result.matched_pairs and result.matched_pairs|length > 0 %}
-        <ul class="space-y-4">
-            {% for pair in result.matched_pairs %}
-            <li class="bg-green-50 p-4 rounded-lg border border-green-200">
-                <p><strong>JD Requirement:</strong> {{ pair.jd }}</p>
-                <p><strong>Resume Evidence:</strong> {{ pair.resume }}</p>
-                <p class="text-sm text-gray-600 mt-1">
-                    Match Confidence:
-                    <span class="font-semibold">{{ pair.similarity }}%</span>
-                </p>
-            </li>
-            {% endfor %}
-        </ul>
-        {% else %}
-        <p class="text-gray-600 italic">
-            No sentence-level matches found. ATS score is based on role–skill alignment.
-        </p>
-        {% endif %}
-
-        <!-- MISSING REQUIREMENTS -->
-        {% if result.unmatched and result.unmatched|length > 0 %}
-        <div class="mt-10">
-            <h2 class="text-2xl font-bold text-red-700 mb-4">
-                ❌ Missing / Unmatched Requirements
-            </h2>
-
-            <p class="text-sm text-gray-600 mb-3">
-                Consider adding or strengthening the following skills:
-            </p>
-
-            <div class="flex flex-wrap gap-2">
-                {% for miss in result.unmatched %}
-                <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm">
-        {{ miss }}
-      </span> {% endfor %}
-            </div>
-        </div>
-        {% endif %}
-
-        <!-- SUGGESTIONS -->
-        {% if result.suggestions and result.suggestions|length > 0 %}
-        <div class="mt-10">
-            <h2 class="text-2xl font-bold text-indigo-700 mb-4">
-                💡 ATS Improvement Suggestions
-            </h2>
-
-            <ul class="list-disc pl-6 space-y-2 text-gray-700">
-                {% for tip in result.suggestions %}
-                <li>{{ tip }}</li>
+        <section class="mb-8">
+            <h2 class="text-xl font-bold text-green-700 mb-4">Matched skill evidence</h2>
+            {% if result.matched_pairs %}
+            <ul class="space-y-3">
+                {% for pair in result.matched_pairs %}
+                <li class="bg-green-50 p-4 rounded-lg border border-green-200">
+                    <p><strong>Matched skill:</strong> {{ pair.jd }}</p>
+                    <p class="mt-1"><strong>Resume evidence:</strong> {{ pair.resume }}</p>
+                </li>
                 {% endfor %}
             </ul>
-        </div>
+            {% else %}
+            <p class="text-gray-600 italic">No recognized skills matched. Check the extracted resume text and job description.</p>
+            {% endif %}
+        </section>
+
+        {% if result.unmatched %}
+        <section class="mt-8">
+            <h2 class="text-xl font-bold text-red-700 mb-3">Skills not found in the resume text</h2>
+            <p class="text-sm text-gray-600 mb-3">These listed requirements were not detected. Add them only if they accurately describe your qualifications.</p>
+            <div class="flex flex-wrap gap-2">
+                {% for skill in result.unmatched %}
+                <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full text-sm">{{ skill }}</span>
+                {% endfor %}
+            </div>
+        </section>
         {% endif %}
 
-        <!-- ACTION BUTTONS -->
-        <div class="flex gap-4 justify-center mt-12">
-            <a href="/" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300">
-      ← Back
-    </a>
-            <a href="/" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">
-      Back to Home
-    </a>
+        {% if result.suggestions %}
+        <section class="mt-8">
+            <h2 class="text-xl font-bold text-indigo-700 mb-3">Suggestions</h2>
+            <ul class="list-disc pl-6 space-y-2 text-gray-700">
+                {% for suggestion in result.suggestions %}<li>{{ suggestion }}</li>{% endfor %}
+            </ul>
+        </section>
+        {% endif %}
+
+        <div class="text-center mt-10">
+            <a href="/" class="px-5 py-3 bg-indigo-600 text-white rounded hover:bg-indigo-700">Analyze another resume</a>
         </div>
-
-    </div>
-
+    </main>
 </body>
-
 </html>
